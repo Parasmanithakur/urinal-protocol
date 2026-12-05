@@ -4,6 +4,10 @@ A pixel-art mobile game about the unwritten rules of picking a urinal. Walk in, 
 
 Built with Phaser 3, TypeScript and Vite. Runs in the phone browser and can be installed as a PWA.
 
+**Play:** https://parasmanithakur.github.io/urinal-protocol/ (on Android Chrome: menu ⋮ → Add to Home screen)
+
+Every push to `main` rebuilds and redeploys the game through GitHub Actions (`.github/workflows/deploy.yml`).
+
 ## Run it
 
 ```
