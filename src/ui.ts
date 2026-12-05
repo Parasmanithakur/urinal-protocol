@@ -1,0 +1,60 @@
+import Phaser from 'phaser';
+
+export const W = 360;
+export const H = 640;
+export const FONT = '"Press Start 2P", monospace';
+export const SCALE = 3; // every sprite pixel = 3 game pixels
+
+export function txt(scene: Phaser.Scene, x: number, y: number, s: string, size = 8, color = '#ffffff') {
+  return scene.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', lineSpacing: 6 }).setOrigin(0.5);
+}
+
+/** Chunky pixel button with a pressed state. */
+export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onTap: () => void, fill = 0x3fa34d) {
+  const c = scene.add.container(x, y);
+  const shadow = scene.add.rectangle(0, 4, w, h, 0x000000, 0.45);
+  const body = scene.add.rectangle(0, 0, w, h, fill).setStrokeStyle(3, 0x1b1f2a);
+  const t = txt(scene, 0, 0, label, 8);
+  c.add([shadow, body, t]);
+  body.setInteractive({ useHandCursor: true });
+  body.on('pointerdown', () => { body.y = 3; t.y = 3; });
+  body.on('pointerout', () => { body.y = 0; t.y = 0; });
+  body.on('pointerup', () => { body.y = 0; t.y = 0; onTap(); });
+  return c;
+}
+
+export function goFullscreen(scene: Phaser.Scene) {
+  try {
+    if (!scene.scale.isFullscreen) scene.scale.startFullscreen();
+    const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    o.lock?.('portrait').catch(() => {});
+  } catch {
+    /* fullscreen refused (e.g. inside an embedded frame) – game still works */
+  }
+}
+
+const KEY = 'urinal-protocol.stars';
+export function loadStars(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+export function saveStars(id: string, stars: number) {
+  try {
+    const all = loadStars();
+    all[id] = Math.max(all[id] ?? 0, stars);
+    localStorage.setItem(KEY, JSON.stringify(all));
+  } catch {
+    /* storage unavailable – progress just won't persist */
+  }
+}
+
+export function vibrate(pattern: number | number[]) {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    /* not supported */
+  }
+}
