@@ -14,7 +14,7 @@ export class TitleScene extends Phaser.Scene {
     // Three urinals, the first one taken: the classic.
     const xs = [100, 180, 260];
     xs.forEach((x) => this.add.image(x, 340, 'urinal_clean').setScale(SCALE).setOrigin(0.5, 1));
-    this.add.image(xs[0], 390, 'man_0').setScale(SCALE).setOrigin(0.5, 1);
+    this.add.image(xs[0], 376, 'man_0').setScale(SCALE).setOrigin(0.5, 1);
     const arrow = txt(this, xs[2], 262, 'v', 16, '#3fbf5f');
     this.tweens.add({ targets: arrow, y: 270, duration: 400, yoyo: true, repeat: -1 });
 

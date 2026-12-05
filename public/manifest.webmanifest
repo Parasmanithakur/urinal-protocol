@@ -1,0 +1,15 @@
+{
+  "name": "Urinal Protocol",
+  "short_name": "Urinal",
+  "description": "Pick the right urinal. The unwritten rules, now a game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#1d2b35",
+  "theme_color": "#1d2b35",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

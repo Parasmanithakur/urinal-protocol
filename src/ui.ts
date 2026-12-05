@@ -1,7 +1,12 @@
 import Phaser from 'phaser';
 
 export const W = 360;
-export const H = 640;
+// Width is fixed; height stretches to the phone's shape (640–800) so tall screens aren't letterboxed.
+export const H = Math.round(Math.min(800, Math.max(640, (W * window.innerHeight) / Math.max(1, window.innerWidth))));
+
+/** True once a scene has been open long enough that a tap is a new tap, not the one that opened it. */
+export const ready = (scene: Phaser.Scene) => scene.time.now - (scene.data.get('t0') ?? 0) > 250;
+export const markOpened = (scene: Phaser.Scene) => scene.data.set('t0', scene.time.now);
 export const FONT = '"Press Start 2P", monospace';
 export const SCALE = 3; // every sprite pixel = 3 game pixels
 

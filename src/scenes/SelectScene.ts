@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { LEVELS } from '../levels';
-import { W, txt, loadStars } from '../ui';
+import { W, H, txt, loadStars, ready, markOpened } from '../ui';
 
 export class SelectScene extends Phaser.Scene {
   constructor() {
@@ -10,6 +10,7 @@ export class SelectScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#1d2b35');
     txt(this, W / 2, 56, 'PICK A LEVEL', 16, '#ffd23f');
     const stars = loadStars();
+    markOpened(this);
 
     LEVELS.forEach((lvl, i) => {
       const y = 130 + i * 84;
@@ -21,12 +22,12 @@ export class SelectScene extends Phaser.Scene {
       this.add.text(84, y - 12, lvl.title.toUpperCase(), { fontFamily: '"Press Start 2P", monospace', fontSize: '8px', color: unlocked ? '#ffffff' : '#566b78' });
       if (unlocked) {
         for (let s = 0; s < 3; s++) this.add.image(92 + s * 26, y + 12, s < got ? 'star' : 'star_empty').setScale(2);
-        card.setInteractive({ useHandCursor: true }).on('pointerup', () => this.scene.start('Level', { idx: i }));
+        card.setInteractive({ useHandCursor: true }).on('pointerup', () => ready(this) && this.scene.start('Level', { idx: i }));
       } else {
         this.add.text(84, y + 6, 'LOCKED', { fontFamily: '"Press Start 2P", monospace', fontSize: '8px', color: '#566b78' });
       }
     });
 
-    txt(this, W / 2, 600, 'More worlds coming in phase 2', 8, '#566b78');
+    txt(this, W / 2, H - 40,'More worlds coming in phase 2', 8, '#566b78');
   }
 }

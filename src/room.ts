@@ -4,7 +4,7 @@ import { W, H } from './ui';
 export const WALL_TOP = 64;
 export const FLOOR_Y = 262; // where wall meets floor
 export const URINAL_Y = 250; // urinal bottom edge (mounted on the wall)
-export const STAND_Y = 302; // feet of someone using a urinal
+export const STAND_Y = 286; // feet of someone using a urinal
 export const DOOR_Y = H - 24;
 
 /** Tiled back wall, checkered floor and the door. */
@@ -18,9 +18,9 @@ export function drawRoom(scene: Phaser.Scene, door: 'left' | 'right') {
   // skirting
   g.fillStyle(0x5d7380).fillRect(0, FLOOR_Y - 6, W, 6);
   // floor
-  for (let y = FLOOR_Y; y < H; y += T)
-    for (let x = 0; x < W; x += T)
-      g.fillStyle(((x + y) / T) % 2 === 0 ? 0xe9e4d8 : 0xd8d1c1).fillRect(x, y, T, T);
+  for (let r = 0; FLOOR_Y + r * T < H; r++)
+    for (let c = 0; c * T < W; c++)
+      g.fillStyle((r + c) % 2 === 0 ? 0xe9e4d8 : 0xd8d1c1).fillRect(c * T, FLOOR_Y + r * T, T, T);
   // side shadow for depth
   g.fillStyle(0x000000, 0.08).fillRect(0, FLOOR_Y, W, 10);
   // door in the bottom wall
