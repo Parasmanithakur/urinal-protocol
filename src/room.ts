@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Face, Level, Urinal } from './scoring';
-import { W, H } from './ui';
+import { W, H, FONT } from './ui';
 
 export const TOP = 64; // HUD height
 export const BOTTOM = 190; // area reserved for the info / result panel
@@ -45,15 +45,33 @@ export function standPos(u: Urinal, geo: Geo): [number, number] {
 const T = 24;
 
 function wall(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, skirt: Face) {
-  g.fillStyle(0xa9c7d3).fillRect(x, y, w, h);
-  g.fillStyle(0xcfe6ee);
+  // The bottom wall (skirt 'up') gets its own colour so two facing rows never read as one wall.
+  const near = skirt === 'up';
+  g.fillStyle(near ? 0xb98d6a : 0xa9c7d3).fillRect(x, y, w, h);
+  g.fillStyle(near ? 0xe3bd98 : 0xcfe6ee);
   for (let yy = y; yy < y + h; yy += T)
     for (let xx = x; xx < x + w; xx += T) g.fillRect(xx + 1, yy + 1, Math.min(T, x + w - xx) - 2, Math.min(T, y + h - yy) - 2);
-  g.fillStyle(0x5d7380);
-  if (skirt === 'down') g.fillRect(x, y + h - 6, w, 6);
-  else if (skirt === 'up') g.fillRect(x, y, w, 6);
-  else if (skirt === 'right') g.fillRect(x + w - 6, y, 6, h);
-  else g.fillRect(x, y, 6, h);
+  // thick wall edge plus a shadow on the floor in front of it
+  const strip = (at: number, size: number) =>
+    skirt === 'down' ? g.fillRect(x, y + h + at, w, size)
+    : skirt === 'up' ? g.fillRect(x, y - at - size, w, size)
+    : skirt === 'right' ? g.fillRect(x + w + at, y, size, h)
+    : g.fillRect(x - at - size, y, size, h);
+  g.fillStyle(near ? 0x6b4a32 : 0x3f5260);
+  strip(-10, 10);
+  g.fillStyle(0x000000, 0.18);
+  strip(0, 8);
+}
+
+/** A dashed line down the middle of the aisle, so it's obvious the two rows look at each other. */
+function aisle(scene: Phaser.Scene, y: number) {
+  const g = scene.add.graphics().setDepth(1);
+  g.fillStyle(0xe0a020);
+  for (let x = 4; x < W; x += 20) if (Math.abs(x + 6 - W / 2) > 66) g.fillRect(x, y - 2, 12, 4);
+  scene.add
+    .text(W / 2, y, 'FACE TO FACE', { fontFamily: FONT, fontSize: '8px', color: '#8a5a10' })
+    .setOrigin(0.5)
+    .setDepth(1);
 }
 
 /** Checkered floor over the whole screen, tiled walls behind each row of urinals, and privacy dividers. */
@@ -80,6 +98,8 @@ export function drawRoom(scene: Phaser.Scene, level: Level, geo: Geo) {
       wall(g, edge.left, 0, W - edge.left, H, 'left');
     }
   }
+
+  if (edge.down !== undefined && edge.up !== undefined) aisle(scene, (edge.down + edge.up) / 2);
 
   // privacy dividers between neighbours on the same wall
   const len = geo.cell * 0.55;

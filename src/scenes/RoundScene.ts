@@ -135,7 +135,7 @@ export class RoundScene extends Phaser.Scene {
       const [dx, dy] = dirOf(u.face);
       const key = u.state === 'occupied' || u.state === 'broken' ? 'urinal_clean' : `urinal_${u.state}`;
       const img = this.add.image(x, y, key).setScale(geo.scale).setDepth(2);
-      if (u.face === 'up') img.setFlipY(true);
+      if (u.face === 'up') img.setFlipY(true).setDepth(6); // in front of whoever stands there
       else if (u.face === 'right') img.setAngle(-90);
       else if (u.face === 'left') img.setAngle(90);
       this.imgs.push(img);
