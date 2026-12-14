@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { LEVELS, WORLDS } from '../levels';
 import { W, H, txt, loadStars, ready, markOpened } from '../ui';
+import { sfx } from '../audio';
 
 export class SelectScene extends Phaser.Scene {
   constructor() {
@@ -35,7 +36,11 @@ export class SelectScene extends Phaser.Scene {
         txt(this, x, y - 12, String(i + 1), 16, unlocked ? '#ffd23f' : '#566b78');
         if (unlocked) {
           for (let s = 0; s < 3; s++) this.add.image(x - 22 + s * 22, y + 16, s < got ? 'star' : 'star_empty').setScale(2);
-          card.setInteractive({ useHandCursor: true }).on('pointerup', () => ready(this) && this.scene.start('Round', { mode: 'level', idx: i }));
+          card.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+            if (!ready(this)) return;
+            sfx.click();
+            this.scene.start('Round', { mode: 'level', idx: i });
+          });
         } else {
           txt(this, x, y + 16, 'LOCKED', 8, '#566b78');
         }

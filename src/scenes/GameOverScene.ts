@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { W, txt, button, saveBest, loadBest } from '../ui';
+import { sfx } from '../audio';
 import type { Mode } from './RoundScene';
 
 export class GameOverScene extends Phaser.Scene {
@@ -9,6 +10,8 @@ export class GameOverScene extends Phaser.Scene {
   create(d: { mode: Mode; score: number; round: number }) {
     this.cameras.main.setBackgroundColor('#1d2b35');
     const isNew = saveBest(d.mode, d.score);
+    if (isNew) sfx.newBest();
+    else sfx.gameOver();
     const best = loadBest()[d.mode] ?? d.score;
 
     txt(this, W / 2, 110, 'GAME OVER', 24, '#d94040');

@@ -6,6 +6,7 @@ import { MenuScene } from './scenes/MenuScene';
 import { RoundScene } from './scenes/RoundScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { W, H } from './ui';
+import { unlock } from './audio';
 
 async function start() {
   // Wait for the pixel font (max 2s) so text never renders in the fallback font.
@@ -15,6 +16,7 @@ async function start() {
     /* font API unavailable */
   }
   document.getElementById('loading')?.remove();
+  window.addEventListener('pointerdown', unlock, { capture: true });
 
   const game = new Phaser.Game({
     type: Phaser.AUTO,

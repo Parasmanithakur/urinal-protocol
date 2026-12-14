@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { W, H, txt, loadBest, ready, markOpened } from '../ui';
 import { LEVELS } from '../levels';
+import { sfx, isMuted, setMuted } from '../audio';
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -26,10 +27,25 @@ export class MenuScene extends Phaser.Scene {
       this.add.text(36, y - 26, m.label, { fontFamily: '"Press Start 2P", monospace', fontSize: '16px', color: '#ffffff' }).setOrigin(0, 0.5);
       this.add.text(36, y + 12, m.sub, { fontFamily: '"Press Start 2P", monospace', fontSize: '8px', color: '#1b1f2a', lineSpacing: 6 }).setOrigin(0, 0.5);
       if (m.key) this.add.text(W - 36, y - 26, `BEST ${best[m.key] ?? 0}`, { fontFamily: '"Press Start 2P", monospace', fontSize: '8px', color: '#1b1f2a' }).setOrigin(1, 0.5);
-      card.setInteractive({ useHandCursor: true }).on('pointerup', () => ready(this) && m.go());
+      card.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+        if (!ready(this)) return;
+        sfx.click();
+        m.go();
+      });
     });
 
     const back = txt(this, 22, 32, '<', 16, '#ffd23f').setInteractive({ useHandCursor: true });
     back.on('pointerup', () => this.scene.start('Title'));
+
+    const label = () => (isMuted() ? 'SOUND OFF' : 'SOUND ON');
+    const snd = this.add
+      .text(W - 14, 32, label(), { fontFamily: '"Press Start 2P", monospace', fontSize: '8px', color: isMuted() ? '#566b78' : '#3fbf5f', padding: { x: 6, y: 10 } })
+      .setOrigin(1, 0.5)
+      .setInteractive({ useHandCursor: true });
+    snd.on('pointerup', () => {
+      setMuted(!isMuted());
+      snd.setText(label()).setColor(isMuted() ? '#566b78' : '#3fbf5f');
+      sfx.click();
+    });
   }
 }

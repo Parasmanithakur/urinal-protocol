@@ -5,6 +5,7 @@ import { scoreRoom, grade, CAPTIONS, type Grade, type Level, type Scored } from 
 import { SHIRT_COUNT } from '../sprites';
 import { layoutRoom, drawRoom, standPos, dirOf, BOTTOM, type Geo } from '../room';
 import { W, H, FONT, txt, button, saveStars, loadBest, vibrate, ready, markOpened } from '../ui';
+import { sfx, playGrade } from '../audio';
 
 export type Mode = 'level' | 'rush' | 'endless';
 export interface RunData {
@@ -18,8 +19,10 @@ export interface RunData {
 
 const START_LIVES = 3;
 const STRIKE_BELOW = 50; // a pick scoring under this % of the best loses a life
-/** Rush: seconds per round, shrinking every round down to a floor. */
-export const roundSeconds = (round: number) => Math.max(2.5, 7 - 0.3 * (round - 1));
+/** Rush: seconds per round, shrinking every round down to a floor (5s → 1.2s by round 12). */
+export const roundSeconds = (round: number) => Math.max(1.2, 5 - 0.35 * (round - 1));
+/** After a pick in Rush / Endless the next round starts by itself; a tap skips the wait. */
+const AUTO_NEXT_MS = { rush: 1000, endless: 1600 };
 
 export class RoundScene extends Phaser.Scene {
   private mode: Mode = 'level';
@@ -41,6 +44,8 @@ export class RoundScene extends Phaser.Scene {
   private scoreText?: Phaser.GameObjects.Text;
   private info?: Phaser.GameObjects.Container;
   private imgs: Phaser.GameObjects.Image[] = [];
+  private revealedAt = 0;
+  private lastTick = -1;
 
   constructor() {
     super('Round');
@@ -57,6 +62,8 @@ export class RoundScene extends Phaser.Scene {
     this.advanced = false;
     this.hearts = [];
     this.imgs = [];
+    this.revealedAt = 0;
+    this.lastTick = -1;
   }
 
   create() {
@@ -72,6 +79,12 @@ export class RoundScene extends Phaser.Scene {
       this.total = this.remain = roundSeconds(this.round) * 1000;
       this.bar = this.add.graphics().setDepth(30);
     }
+    if (this.mode !== 'level') {
+      // One tap per round: once the result is showing, tapping anywhere below the HUD moves on.
+      this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+        if (this.picked && p.y > 64 && this.time.now - this.revealedAt > 300) this.next();
+      });
+    }
   }
 
   update(_t: number, dt: number) {
@@ -80,6 +93,11 @@ export class RoundScene extends Phaser.Scene {
     const f = Math.max(0, this.remain / this.total);
     this.bar.clear().fillStyle(0x0f171d).fillRect(0, 64, W, 8);
     this.bar.fillStyle(f > 0.5 ? 0x3fbf5f : f > 0.25 ? 0xd9c23f : 0xd94040).fillRect(0, 64, W * f, 8);
+    const sec = Math.ceil(this.remain / 1000);
+    if (this.remain < 3000 && sec > 0 && sec !== this.lastTick) {
+      this.lastTick = sec;
+      sfx.tick(sec <= 1);
+    }
     if (this.remain <= 0) {
       this.picked = true;
       vibrate([80, 60, 80]);
@@ -182,6 +200,7 @@ export class RoundScene extends Phaser.Scene {
     const img = this.imgs[i];
     if (!this.scores[i].pickable) {
       vibrate(60);
+      sfx.taken();
       this.tweens.add({ targets: img, x: img.x + 4, duration: 50, yoyo: true, repeat: 3 });
       const t = txt(this, img.x, img.y, 'TAKEN!', 8, '#ff6b6b').setDepth(40);
       this.tweens.add({ targets: t, y: t.y - 24, alpha: 0, duration: 800, onComplete: () => t.destroy() });
@@ -198,6 +217,7 @@ export class RoundScene extends Phaser.Scene {
     const pct = s ? s.pct : 0;
     const g: Grade = timeUp ? { name: 'TIME UP', stars: 0, color: 0xd94040, css: '#d94040' } : grade(pct);
     vibrate(g.stars >= 2 ? 30 : [80, 60, 80]);
+    playGrade(g.name);
 
     // Score chip on every free urinal (the "spectrum"), outlines on your pick and on the best spots.
     this.level.urinals.forEach((u, j) => {
@@ -263,8 +283,11 @@ export class RoundScene extends Phaser.Scene {
         ),
       );
     } else {
-      p.add(button(this, W / 2, by, 200, 36, this.lives <= 0 ? 'FINISH' : 'NEXT', () => this.next()));
-      this.time.delayedCall(this.mode === 'rush' ? 1700 : 2600, () => this.next());
+      const hint = txt(this, W / 2, by, this.lives <= 0 ? 'TAP TO FINISH' : 'TAP TO CONTINUE', 8, '#ffd23f');
+      this.tweens.add({ targets: hint, alpha: 0.3, duration: 400, yoyo: true, repeat: -1 });
+      p.add(hint);
+      this.revealedAt = this.time.now;
+      this.time.delayedCall(AUTO_NEXT_MS[this.mode], () => this.next());
     }
     this.tweens.add({ targets: p, y: 0, duration: 300, delay: 350, ease: 'Cubic.out' });
   }

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { sfx } from './audio';
 
 export const W = 360;
 // Width is fixed; height stretches to the phone's shape (640–800) so tall screens aren't letterboxed.
@@ -24,7 +25,7 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: 
   body.setInteractive({ useHandCursor: true });
   body.on('pointerdown', () => { body.y = 3; t.y = 3; });
   body.on('pointerout', () => { body.y = 0; t.y = 0; });
-  body.on('pointerup', () => { body.y = 0; t.y = 0; onTap(); });
+  body.on('pointerup', () => { body.y = 0; t.y = 0; sfx.click(); onTap(); });
   return c;
 }
 
