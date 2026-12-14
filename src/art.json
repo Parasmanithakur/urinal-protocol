@@ -79,6 +79,14 @@
     ".kSSkSSk.",
     ".kk...kk."
   ],
+  "heart": [
+    ".rr.rr.",
+    "rrrrrrr",
+    "rrrrrrr",
+    ".rrrrr.",
+    "..rrr..",
+    "...r..."
+  ],
   "fly": ["ff", "ff"],
   "stink": [".z...", "..z..", ".z...", "z....", ".z...", "..z.."],
   "puddle": [

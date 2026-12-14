@@ -1,12 +1,22 @@
 # Urinal Protocol
 
-A pixel-art mobile game about the unwritten rules of picking a urinal. Walk in, tap a urinal, and see how every choice in the room scores.
+A pixel-art mobile game about the unwritten rules of picking a urinal. The whole room is on screen: tap the best spot and see how every choice scores.
 
 Built with Phaser 3, TypeScript and Vite. Runs in the phone browser and can be installed as a PWA.
 
 **Play:** https://parasmanithakur.github.io/urinal-protocol/ (on Android Chrome: menu ⋮ → Add to Home screen)
 
 Every push to `main` rebuilds and redeploys the game through GitHub Actions (`.github/workflows/deploy.yml`).
+
+## Modes
+
+| Mode | What it is |
+|---|---|
+| **Levels** | 15 hand-made rooms in 5 worlds (line, dirty, face-off, corners, chaos). 1–3 stars each; 1 star unlocks the next |
+| **Rush** | Random rooms against a clock that shrinks every round (7s → 2.5s). Quick, good picks score bonus points |
+| **Endless** | Unlimited random rooms, no clock. Awkward picks (under 50%) cost one of 3 lives |
+
+Layouts: a single line, two rows facing each other, and an L-shape around a corner.
 
 ## Run it
 
@@ -21,27 +31,29 @@ npm run icons    # regenerate app icons from the pixel art
 
 | File | What it holds |
 |---|---|
-| `src/levels.ts` | Level data: urinal positions (x, y) and states |
+| `src/levels.ts` | The 15 levels and the layout builders (`line`, `facing`, `ell`) |
+| `src/generator.ts` | Random rooms for Rush and Endless; gets busier and dirtier each round |
 | `src/scoring.ts` | Scoring weights and rules, grades, meme captions |
+| `src/room.ts` | Draws the whole-screen room: floor, walls, dividers, sprite scale |
 | `src/art.json` | Pixel-art grids and palette for every sprite |
-| `src/scenes/` | Title, level select and level scenes |
+| `src/scenes/` | Title, menu, level select, round (all modes) and game over |
 
 ## Adding a level
 
-Add an entry to `LEVELS` in `src/levels.ts`. There's no answer key to write: the scoring function grades every urinal.
+Append to `LEVELS` in `src/levels.ts`. There's no answer key to write: the scoring function grades every urinal.
 
 ```ts
-{ id: 'my-level', title: 'My Level', hint: 'Choose wisely.', door: 'left',
-  urinals: line('occupied', 'clean', 'dirty2', 'clean') }
+{ id: 'my-level', title: 'My Level', hint: 'Choose wisely.',
+  urinals: facing(p('o c c'), p('c d1 c')) }
 ```
 
-Urinal states: `clean`, `dirty1`, `dirty2`, `dirty3`, `occupied`, `broken`.
+Codes for `p('...')`: `c` clean, `d1` `d2` `d3` dirty, `o` occupied, `x` broken. Keep the list a multiple of 3 for the level grid.
 
 ## Roadmap
 
 1. Phone setup ✅
-2. Core: more World 1–2 levels, polish
-3. Layouts: parallel rows, L-shape, sounds, saved progress
-4. Rush Hour: timer, people arriving after you pick
-5. Endless mode: random rooms
-6. Level editor on the phone
+2. MVP 2: full-screen rooms, Levels / Rush / Endless, 15 levels ✅
+3. Sounds, more characters and room decor, more layouts (U-shape, trough)
+4. People arriving after you pick
+5. Level editor on the phone
+6. Android APK with Capacitor

@@ -56,6 +56,29 @@ export function saveStars(id: string, stars: number) {
   }
 }
 
+const BEST_KEY = 'urinal-protocol.best';
+export function loadBest(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(BEST_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+/** Saves a high score for a mode; returns true when it's a new best. */
+export function saveBest(mode: string, score: number): boolean {
+  const all = loadBest();
+  const isNew = score > (all[mode] ?? 0);
+  if (isNew) {
+    all[mode] = score;
+    try {
+      localStorage.setItem(BEST_KEY, JSON.stringify(all));
+    } catch {
+      /* storage unavailable */
+    }
+  }
+  return isNew;
+}
+
 export function vibrate(pattern: number | number[]) {
   try {
     navigator.vibrate?.(pattern);

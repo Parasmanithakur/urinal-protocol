@@ -2,25 +2,29 @@
 // Tune the weights here and every level re-balances.
 export const RULES = {
   base: 100,
-  neighbour: 30, // per occupied urinal right next to you
+  neighbour: 30, // per occupied urinal right next to you (same wall)
+  diagonal: 15, // occupied urinal diagonally adjacent (e.g. around an L corner)
+  facing: 20, // someone directly across the room on the opposite wall
+  facingDiag: 10, // someone across the room, one slot over
   dirtPerLevel: 15, // dirty1 = -15, dirty2 = -30 (same as a neighbour), dirty3 = -45
-  endBonus: 10, // a wall on one side
-  nearDoor: 10, // the spot everyone walks past
+  endBonus: 10, // wall / nothing on one side
 };
 
 export type UrinalState = 'clean' | 'dirty1' | 'dirty2' | 'dirty3' | 'occupied' | 'broken';
+/** Which way the urinal faces, i.e. which wall it is mounted on: 'down' = top wall, 'up' = bottom wall, 'right' = left wall. */
+export type Face = 'down' | 'up' | 'left' | 'right';
 
 export interface Urinal {
   x: number;
   y: number;
   state: UrinalState;
+  face?: Face; // default 'down'
 }
 
 export interface Level {
   id: string;
   title: string;
   hint: string;
-  door: 'left' | 'right';
   urinals: Urinal[];
 }
 
@@ -37,24 +41,38 @@ export interface Scored {
 }
 
 const dirtLevel = (s: UrinalState) => (s === 'dirty1' ? 1 : s === 'dirty2' ? 2 : s === 'dirty3' ? 3 : 0);
+const faceOf = (u: Urinal): Face => u.face ?? 'down';
+const OPP: Record<Face, Face> = { down: 'up', up: 'down', left: 'right', right: 'left' };
+/** Position along the wall: x for top/bottom walls, y for side walls. */
+const lane = (u: Urinal) => (faceOf(u) === 'down' || faceOf(u) === 'up' ? u.x : u.y);
 
 export function scoreRoom(level: Level): Scored[] {
   const us = level.urinals;
-  const at = (x: number, y: number) => us.find((u) => u.x === x && u.y === y);
-  const rowXs = (y: number) => us.filter((u) => u.y === y).map((u) => u.x);
 
   const raw = us.map((u): Scored => {
     if (u.state === 'occupied' || u.state === 'broken') return { pickable: false, score: 0, pct: 0, reasons: [] };
     const reasons: Reason[] = [];
-    const n = us.filter((o) => o !== u && o.state === 'occupied' && Math.max(Math.abs(o.x - u.x), Math.abs(o.y - u.y)) === 1).length;
-    if (n) reasons.push({ label: n > 1 ? `Sandwiched (${n} neighbours)` : 'Next to someone', delta: -RULES.neighbour * n });
+    const occ = us.filter((o) => o !== u && o.state === 'occupied');
+    const dist = (o: Urinal) => [Math.abs(o.x - u.x), Math.abs(o.y - u.y)];
+
+    const next = occ.filter((o) => dist(o)[0] + dist(o)[1] === 1).length;
+    if (next) reasons.push({ label: next > 1 ? `Sandwiched (${next} neighbours)` : 'Next to someone', delta: -RULES.neighbour * next });
+
+    const diag = occ.filter((o) => dist(o)[0] === 1 && dist(o)[1] === 1).length;
+    if (diag) reasons.push({ label: 'Too close diagonally', delta: -RULES.diagonal * diag });
+
+    const across = occ.filter((o) => faceOf(o) === OPP[faceOf(u)]);
+    const facing = across.filter((o) => lane(o) === lane(u)).length;
+    if (facing) reasons.push({ label: 'Someone facing you', delta: -RULES.facing * facing });
+    const facingDiag = across.filter((o) => Math.abs(lane(o) - lane(u)) === 1).length;
+    if (facingDiag) reasons.push({ label: 'Eye contact across the room', delta: -RULES.facingDiag * facingDiag });
+
     const d = dirtLevel(u.state);
     if (d) reasons.push({ label: ['', 'A bit dirty', 'Pretty dirty', 'Biohazard'][d], delta: -RULES.dirtPerLevel * d });
-    const isEnd = !at(u.x - 1, u.y) || !at(u.x + 1, u.y);
-    if (isEnd) reasons.push({ label: 'End spot, wall on one side', delta: RULES.endBonus });
-    const xs = rowXs(u.y);
-    const doorEnd = level.door === 'left' ? Math.min(...xs) : Math.max(...xs);
-    if (u.x === doorEnd) reasons.push({ label: 'Right by the door', delta: -RULES.nearDoor });
+
+    const wallMates = us.filter((o) => o !== u && faceOf(o) === faceOf(u) && Math.abs(o.x - u.x) + Math.abs(o.y - u.y) === 1).length;
+    if (wallMates < 2) reasons.push({ label: 'End spot, open on one side', delta: RULES.endBonus });
+
     const score = RULES.base + reasons.reduce((a, r) => a + r.delta, 0);
     return { pickable: true, score, pct: 0, reasons };
   });
@@ -83,4 +101,5 @@ export const CAPTIONS: Record<string, string[]> = {
   GOOD: ["Acceptable. Nobody's writing about this.", 'Not perfect, but you kept your dignity.', 'Solid choice. Slightly sus.'],
   AWKWARD: ["He's going to remember your face.", 'Bro chose closeness.', 'That was a choice. A weird one.'],
   DISASTER: ['Violation of the unwritten rules.', 'This is how you end up in a group chat.', 'Bro chose violence.'],
+  'TIME UP': ['You froze. It happens to the best of us.', 'Overthinking is the enemy.', 'Too slow. Someone else took it.'],
 };

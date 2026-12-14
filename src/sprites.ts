@@ -28,6 +28,8 @@ export function makeTextures(scene: Phaser.Scene) {
   paint(scene, 'player', art.man, { ...PAL, r: art.playerShirt });
   paint(scene, 'star', art.star);
   paint(scene, 'star_empty', art.star, { ...PAL, S: PAL.e });
+  paint(scene, 'heart', art.heart);
+  paint(scene, 'heart_empty', art.heart, { ...PAL, r: PAL.e });
   paint(scene, 'fly', art.fly);
   paint(scene, 'stink', art.stink);
   paint(scene, 'puddle', art.puddle);
