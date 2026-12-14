@@ -14,7 +14,35 @@ export type UrinalState = 'clean' | 'dirty1' | 'dirty2' | 'dirty3' | 'occupied' 
 /** Which way the urinal faces, i.e. which wall it is mounted on: 'down' = top wall, 'up' = bottom wall, 'right' = left wall. */
 export type Face = 'down' | 'up' | 'left' | 'right';
 
+/** Special occupants. A plain occupied urinal has no `who`. */
+export type Who = 'talker' | 'splasher' | 'phone' | 'boss' | 'sleeper';
+
+interface Effect {
+  delta: number;
+  label: string;
+}
+/** Extra points on top of the normal rules: next to you, two spots away, or directly across. */
+export const TRAITS: Record<Who, { name: string; tip: string; near?: Effect; far?: Effect; facing?: Effect }> = {
+  talker: { name: 'TALKER', tip: 'TALKER: stay 2+ spots away', near: { delta: -10, label: 'He wants to chat' }, far: { delta: -20, label: 'Talker within earshot' } },
+  splasher: { name: 'SPLASHER', tip: 'SPLASHER: never stand beside', near: { delta: -25, label: 'Splash zone' } },
+  phone: { name: 'PHONE', tip: 'PHONE GUY: barely notices you', near: { delta: 15, label: "He's glued to his phone" } },
+  boss: {
+    name: 'BOSS',
+    tip: 'BOSS: keep your distance',
+    near: { delta: -20, label: "That's your boss" },
+    far: { delta: -20, label: 'Your boss can see you' },
+    facing: { delta: -20, label: 'Eye contact with the boss' },
+  },
+  sleeper: {
+    name: 'SLEEPER',
+    tip: 'SLEEPER: the safest company',
+    near: { delta: 20, label: "He's asleep" },
+    facing: { delta: 20, label: 'His eyes are closed' },
+  },
+};
+
 export interface Urinal {
+  who?: Who;
   x: number;
   y: number;
   state: UrinalState;
@@ -66,6 +94,15 @@ export function scoreRoom(level: Level): Scored[] {
     if (facing) reasons.push({ label: 'Someone facing you', delta: -RULES.facing * facing });
     const facingDiag = across.filter((o) => Math.abs(lane(o) - lane(u)) === 1).length;
     if (facingDiag) reasons.push({ label: 'Eye contact across the room', delta: -RULES.facingDiag * facingDiag });
+
+    for (const o of occ) {
+      if (!o.who) continue;
+      const t = TRAITS[o.who];
+      const [dx, dy] = dist(o);
+      const sameWall = faceOf(o) === faceOf(u) && (dx === 0 || dy === 0);
+      const hit = sameWall && dx + dy === 1 ? t.near : sameWall && dx + dy === 2 ? t.far : faceOf(o) === OPP[faceOf(u)] && lane(o) === lane(u) ? t.facing : undefined;
+      if (hit) reasons.push({ ...hit });
+    }
 
     const d = dirtLevel(u.state);
     if (d) reasons.push({ label: ['', 'A bit dirty', 'Pretty dirty', 'Biohazard'][d], delta: -RULES.dirtPerLevel * d });

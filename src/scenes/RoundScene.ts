@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { LEVELS } from '../levels';
 import { randomLevel } from '../generator';
-import { scoreRoom, grade, CAPTIONS, type Grade, type Level, type Scored } from '../scoring';
+import { scoreRoom, grade, CAPTIONS, TRAITS, type Grade, type Level, type Scored } from '../scoring';
 import { SHIRT_COUNT } from '../sprites';
 import { layoutRoom, drawRoom, standPos, dirOf, BOTTOM, type Geo } from '../room';
 import { W, H, FONT, txt, button, saveStars, loadBest, vibrate, ready, markOpened } from '../ui';
 import { sfx, playGrade } from '../audio';
+import * as fx from '../fx';
 
 export type Mode = 'level' | 'rush' | 'endless';
 export interface RunData {
@@ -44,6 +45,7 @@ export class RoundScene extends Phaser.Scene {
   private scoreText?: Phaser.GameObjects.Text;
   private info?: Phaser.GameObjects.Container;
   private imgs: Phaser.GameObjects.Image[] = [];
+  private men = new Map<number, Phaser.GameObjects.Image>();
   private revealedAt = 0;
   private lastTick = -1;
 
@@ -62,6 +64,7 @@ export class RoundScene extends Phaser.Scene {
     this.advanced = false;
     this.hearts = [];
     this.imgs = [];
+    this.men.clear();
     this.revealedAt = 0;
     this.lastTick = -1;
   }
@@ -75,6 +78,7 @@ export class RoundScene extends Phaser.Scene {
     this.drawUrinals();
     this.drawHud();
     this.drawInfo();
+    fx.doorsOpen(this);
     if (this.mode === 'rush') {
       this.total = this.remain = roundSeconds(this.round) * 1000;
       this.bar = this.add.graphics().setDepth(30);
@@ -88,7 +92,7 @@ export class RoundScene extends Phaser.Scene {
   }
 
   update(_t: number, dt: number) {
-    if (this.mode !== 'rush' || this.picked || !this.bar) return;
+    if (this.mode !== 'rush' || this.picked || !this.bar || !ready(this)) return;
     this.remain -= dt;
     const f = Math.max(0, this.remain / this.total);
     this.bar.clear().fillStyle(0x0f171d).fillRect(0, 64, W, 8);
@@ -138,7 +142,10 @@ export class RoundScene extends Phaser.Scene {
 
       if (u.state === 'occupied') {
         const [mx, my] = standPos(u, geo);
-        this.add.image(mx, my, `man_${(i * 3 + this.idx + this.round) % SHIRT_COUNT}`).setScale(geo.scale).setDepth(5);
+        const man = this.add.image(mx, my, `man_${u.who ?? (i * 3 + this.idx + this.round) % SHIRT_COUNT}${u.face === 'up' ? '_front' : ''}`).setScale(geo.scale).setDepth(5);
+        this.men.set(i, man);
+        fx.idle(this, man, u.who, geo.scale);
+        if (u.who) fx.nameTag(this, mx, my + (u.face === 'up' ? -1 : 1) * (11 * geo.scale + 9), TRAITS[u.who].name);
       } else if (u.state === 'broken') {
         img.setTint(0x666666);
         txt(this, x, y, 'X', 16, '#d94040').setDepth(6);
@@ -186,7 +193,9 @@ export class RoundScene extends Phaser.Scene {
         : this.mode === 'rush'
           ? 'Less time every round.\nSlow or awkward picks cost a life.'
           : 'Unlimited rooms, no clock.\nAwkward picks cost a life.';
-    c.add([prompt, txt(this, W / 2, top + 100, rules, 8, '#8fa6b3')]);
+    // Explain whoever is in the room; otherwise the general rules.
+    const tips = [...new Set(this.level.urinals.flatMap((u) => (u.who ? [TRAITS[u.who].tip] : [])))].slice(0, 4);
+    c.add([prompt, txt(this, W / 2, top + 100, tips.length ? tips.join('\n') : rules, 8, tips.length ? '#cfe6ee' : '#8fa6b3')]);
     if (this.mode !== 'level') {
       const best = loadBest()[this.mode] ?? 0;
       c.add(txt(this, W / 2, top + 156, `BEST ${best}   STREAK ${this.streak}`, 8, '#cfe6ee'));
@@ -207,6 +216,7 @@ export class RoundScene extends Phaser.Scene {
       return;
     }
     this.picked = true;
+    fx.squash(this, img);
     this.reveal(i);
   }
 
@@ -234,6 +244,8 @@ export class RoundScene extends Phaser.Scene {
       if (j === chosen) this.add.rectangle(x, y, geo.cell - 4, geo.cell - 4).setStrokeStyle(4, 0xffffff).setDepth(24);
     });
 
+    this.celebrate(chosen, g);
+
     // points, strikes, streak
     let pts = 0;
     if (this.mode !== 'level') {
@@ -247,11 +259,42 @@ export class RoundScene extends Phaser.Scene {
         this.lives--;
         this.hearts[this.lives]?.setTexture('heart_empty');
       }
-      this.scoreText?.setText(`SCORE ${this.score}`);
+      const show = () => {
+        this.scoreText?.setText(`SCORE ${this.score}`);
+        if (this.scoreText) fx.bump(this, this.scoreText);
+        if (this.streak >= 3) fx.flame(this, W / 2, 46);
+      };
+      if (pts > 0) fx.flyScore(this, geo.cx(this.level.urinals[chosen].x), geo.cy(this.level.urinals[chosen].y), W / 2, 44, `+${pts}`, show);
+      else show();
     } else {
       saveStars(this.level.id, g.stars);
     }
     this.showResult(g, s, pts);
+  }
+
+  /** Reactions from the people you crowded, plus sparkles or a comic shout. */
+  private celebrate(chosen: number, g: Grade) {
+    const { geo } = this;
+    if (chosen >= 0) {
+      const me = this.level.urinals[chosen];
+      this.men.forEach((man, i) => {
+        const o = this.level.urinals[i];
+        const beside = Math.abs(o.x - me.x) + Math.abs(o.y - me.y) === 1;
+        const across = o.face !== me.face && (o.x === me.x || o.y === me.y);
+        if ((beside || across) && o.who !== 'sleeper' && o.who !== 'phone') fx.startle(this, man);
+      });
+      if (g.name === 'PERFECT') fx.sparkle(this, geo.cx(me.x), geo.cy(me.y));
+    }
+    if (g.name === 'PERFECT') fx.shout(this, 'NICE!', '#3fbf5f');
+    else if (g.name === 'DISASTER') fx.shout(this, 'NOPE!', '#d94040');
+    else if (g.name === 'TIME UP') fx.shout(this, 'TOO SLOW!', '#d94040');
+    if (g.stars === 0) this.cameras.main.shake(350, 0.018);
+    else if (g.stars === 1) this.cameras.main.shake(180, 0.008);
+  }
+
+  /** Swing the doors shut, then go to the next room. */
+  private leave(go: () => void) {
+    fx.doorsClose(this, go);
   }
 
   private showResult(g: Grade, s: Scored | null, pts: number) {
@@ -276,10 +319,10 @@ export class RoundScene extends Phaser.Scene {
     const by = top + BOTTOM - 26;
     if (this.mode === 'level') {
       const last = this.idx >= LEVELS.length - 1;
-      p.add(button(this, W / 2 - 80, by, 140, 36, 'RETRY', () => this.scene.restart({ mode: 'level', idx: this.idx }), 0x4f6b7a));
+      p.add(button(this, W / 2 - 80, by, 140, 36, 'RETRY', () => this.leave(() => this.scene.restart({ mode: 'level', idx: this.idx })), 0x4f6b7a));
       p.add(
         button(this, W / 2 + 80, by, 140, 36, last ? 'MENU' : g.stars >= 1 ? 'NEXT' : 'SKIP', () =>
-          last ? this.scene.start('Select') : this.scene.restart({ mode: 'level', idx: this.idx + 1 }),
+          this.leave(() => (last ? this.scene.start('Select') : this.scene.restart({ mode: 'level', idx: this.idx + 1 }))),
         ),
       );
     } else {
@@ -295,10 +338,9 @@ export class RoundScene extends Phaser.Scene {
   private next() {
     if (this.advanced || !this.scene.isActive()) return;
     this.advanced = true;
-    if (this.lives <= 0) {
-      this.scene.start('GameOver', { mode: this.mode, score: this.score, round: this.round });
-      return;
-    }
-    this.scene.restart({ mode: this.mode, round: this.round + 1, lives: this.lives, score: this.score, streak: this.streak });
+    this.leave(() => {
+      if (this.lives <= 0) this.scene.start('GameOver', { mode: this.mode, score: this.score, round: this.round });
+      else this.scene.restart({ mode: this.mode, round: this.round + 1, lives: this.lives, score: this.score, streak: this.streak });
+    });
   }
 }

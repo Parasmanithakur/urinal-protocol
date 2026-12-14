@@ -12,11 +12,15 @@ Every push to `main` rebuilds and redeploys the game through GitHub Actions (`.g
 
 | Mode | What it is |
 |---|---|
-| **Levels** | 15 hand-made rooms in 5 worlds (line, dirty, face-off, corners, chaos). 1–3 stars each; 1 star unlocks the next |
+| **Levels** | 18 hand-made rooms in 6 worlds (line, dirty, face-off, corners, chaos, characters). 1–3 stars each; 1 star unlocks the next |
 | **Rush** | Random rooms against a clock that shrinks every round (5s → 1.2s by round 12). Quick, good picks score bonus points |
 | **Endless** | Unlimited random rooms, no clock. Awkward picks (under 50%) cost one of 3 lives |
 
 In Rush and Endless one tap per round is enough: the next room starts by itself (tap anywhere to skip the wait). Sounds are synthesised in `src/audio.ts` (no audio files) and can be switched off on the menu.
+
+## Characters
+
+From World 6 (and round 5 in Rush / Endless) some occupants have personalities: the **Talker**, **Splasher**, **Phone guy**, **Boss** and **Sleeper**. Their scoring is in `TRAITS` in `src/scoring.ts`; animations are in `src/fx.ts`.
 
 Layouts: a single line, two rows facing each other, and an L-shape around a corner.
 
@@ -49,7 +53,7 @@ Append to `LEVELS` in `src/levels.ts`. There's no answer key to write: the scori
   urinals: facing(p('o c c'), p('c d1 c')) }
 ```
 
-Codes for `p('...')`: `c` clean, `d1` `d2` `d3` dirty, `o` occupied, `x` broken. Keep the list a multiple of 3 for the level grid.
+Codes for `p('...')`: `c` clean, `d1` `d2` `d3` dirty, `o` occupied, `x` broken, `T` talker, `S` splasher, `P` phone guy, `B` boss, `Z` sleeper. Keep the list a multiple of 3 for the level grid.
 
 ## Roadmap
 

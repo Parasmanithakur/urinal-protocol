@@ -25,6 +25,13 @@ export function makeTextures(scene: Phaser.Scene) {
   paint(scene, 'urinal_clean', art.urinal);
   for (const [k, spots] of Object.entries(art.dirt)) paint(scene, `urinal_${k}`, art.urinal, PAL, spots as Spot[]);
   art.shirts.forEach((c, i) => paint(scene, `man_${i}`, art.man, { ...PAL, r: c }));
+  const looks = { talker: '#e08a2e', splasher: '#2fb5a5', phone: '#8a4fd9', boss: '#2b2b40', sleeper: '#7a9cc6' };
+  for (const [who, shirt] of Object.entries(looks)) paint(scene, `man_${who}`, art.man, { ...PAL, r: shirt });
+  // Front views, for people at the bottom wall: they face down the screen, so you see their face.
+  const front = [...art.man];
+  front.splice(2, 4, '....khnnnnhk....', '....knknnknk....', '....knnnnnnk....', '.....knnnnk.....');
+  art.shirts.forEach((c, i) => paint(scene, `man_${i}_front`, front, { ...PAL, r: c }));
+  for (const [who, shirt] of Object.entries(looks)) paint(scene, `man_${who}_front`, front, { ...PAL, r: shirt });
   paint(scene, 'player', art.man, { ...PAL, r: art.playerShirt });
   paint(scene, 'star', art.star);
   paint(scene, 'star_empty', art.star, { ...PAL, S: PAL.e });

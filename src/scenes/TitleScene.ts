@@ -20,7 +20,7 @@ export class TitleScene extends Phaser.Scene {
 
     const tap = txt(this, W / 2, 480, 'TAP TO PLAY', 16, '#ffffff');
     this.tweens.add({ targets: tap, alpha: 0.2, duration: 600, yoyo: true, repeat: -1 });
-    txt(this, W / 2, H - 30, 'v0.2  mvp 2', 8, '#566b78');
+    txt(this, W / 2, H - 30, 'v0.3  characters', 8, '#566b78');
 
     this.input.once('pointerup', () => {
       goFullscreen(this);
