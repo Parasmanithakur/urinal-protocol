@@ -115,7 +115,9 @@ export function scoreRoom(level: Level): Scored[] {
   });
 
   const best = Math.max(...raw.filter((r) => r.pickable).map((r) => r.score));
-  for (const r of raw) if (r.pickable) r.pct = best > 0 ? Math.max(0, Math.round((r.score / best) * 100)) : 0;
+  // In a really grim room, lift every score so the least bad spot still counts as the right answer.
+  const lift = Math.max(0, 50 - best);
+  for (const r of raw) if (r.pickable) r.pct = Math.max(0, Math.round(((r.score + lift) / (best + lift)) * 100));
   return raw;
 }
 

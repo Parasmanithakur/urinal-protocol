@@ -47,5 +47,5 @@ export const LEVELS: Level[] = [
 
   { id: 'small-talk', title: 'Small Talk', hint: 'One of them loves a chat.', urinals: line(...p('T c c c o')) },
   { id: 'neighbours', title: 'Pick A Neighbour', hint: 'Splash zone or screen time?', urinals: line(...p('S c d2 c P')) },
-  { id: 'office-party', title: 'Office Party', hint: 'Your boss is here. So is Dave.', urinals: facing(p('B c c c'), p('c c Z c')) },
+  { id: 'office-party', title: 'Office Party', hint: 'Your boss is here. Stay sharp.', urinals: facing(p('B c c c'), p('c c Z c')) },
 ];

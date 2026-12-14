@@ -145,7 +145,12 @@ export class RoundScene extends Phaser.Scene {
         const man = this.add.image(mx, my, `man_${u.who ?? (i * 3 + this.idx + this.round) % SHIRT_COUNT}${u.face === 'up' ? '_front' : ''}`).setScale(geo.scale).setDepth(5);
         this.men.set(i, man);
         fx.idle(this, man, u.who, geo.scale);
-        if (u.who) fx.nameTag(this, mx, my + (u.face === 'up' ? -1 : 1) * (11 * geo.scale + 9), TRAITS[u.who].name);
+        if (u.who) {
+          // In facing rooms the tag goes on the wall side, so it never covers the aisle label.
+          const facingRoom = this.level.urinals.some((o) => o.face === 'up');
+          const ty = facingRoom ? y - dy * (9 * geo.scale + 10) : my + (u.face === 'up' ? -1 : 1) * (11 * geo.scale + 9);
+          fx.nameTag(this, mx, ty, TRAITS[u.who].name);
+        }
       } else if (u.state === 'broken') {
         img.setTint(0x666666);
         txt(this, x, y, 'X', 16, '#d94040').setDepth(6);
